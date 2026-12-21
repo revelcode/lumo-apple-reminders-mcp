@@ -30,13 +30,30 @@ Leave this Terminal window open. Press **Control-C** there to stop the service. 
 
 ### 3. Connect Lumo
 
-1. Open **Customize → Connectors → Add MCP server** in Lumo Desktop.
-2. Select **Local (stdio)** and name the connector **Apple Reminders**.
-3. Paste the full **Command** path from the installer into the command field. Add the **Argument** path as one argument, keeping any spaces in the path.
-4. Open the connector's **Functions** tab. Set tools that change reminders to **Ask human**. Set deletion tools to **Deny** if you don't need them.
-5. Ask Lumo to show your reminder lists. The first request for data may trigger a macOS permission prompt. If needed, check **System Settings → Privacy & Security → Reminders** for Terminal.
+Open **Customize → Connectors → Add MCP server** in Lumo Desktop. Use the paths printed by `bash install.sh` on **your Mac**.
 
-For details on action permissions, see [Proton's connector guide](https://proton.me/support/lumo-connectors). Moving the project changes the two paths. Run the installer in its final location.
+| Lumo field | What to enter |
+| --- | --- |
+| **ID** | `apple-reminders` |
+| **Display name** | `Apple Reminders` |
+| **Description (optional)** | Manage Apple and iCloud reminders. Search, create, update, complete and delete tasks, including recurring reminders. |
+| **Transport** | `Local (command)` (stdio) |
+| **Command** | Paste the installer’s **Command** path ending in `/.venv/bin/python`. |
+| **Args (one per line)** | Paste the installer’s **Argument** path ending in `/bridge_stdio.py` as a single line. |
+| **Environment** | Leave blank. |
+| **Secret environment** | Leave blank. |
+
+Copy each complete path, including any spaces, without quotes or the field label. If you need the paths again, run these commands in the installed project folder. The first line is **Command** and the second is **Args**.
+
+```bash
+printf '%s\n' "$(pwd -P)/.venv/bin/python" "$(pwd -P)/bridge_stdio.py"
+```
+
+1. Click **Add server**, then **Connect**. Lumo should discover 11 tools.
+2. In the connector’s **Functions** tab, set tools that change reminders to **Ask human**. Choose **Deny** for deletion tools if you don’t need them.
+3. Ask Lumo “Show me my Apple Reminders lists.” Allow Reminders access when macOS prompts you. If needed, check **System Settings → Privacy & Security → Reminders** for Terminal.
+
+See [Proton’s connector guide](https://proton.me/support/lumo-connectors) for action permissions. If you move the project, rerun the installer in its new location and update both paths in Lumo.
 
 ## What you can ask
 
