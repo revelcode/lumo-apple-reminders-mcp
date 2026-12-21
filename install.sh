@@ -58,7 +58,7 @@ fi
 "$PY" - <<'PY'
 import asyncio, local_transport, reminders_mcp, bridge_stdio, serve_http
 assert {t.name for t in asyncio.run(reminders_mcp.mcp.list_tools())} == local_transport.TOOLS
-print("OK: server, bridge and 11 tools loaded.")
+print(f"OK: server, bridge and {len(local_transport.TOOLS)} tools loaded.")
 PY
 if [ "$CHECK" = 1 ]; then
     test -x start.command

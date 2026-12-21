@@ -12,3 +12,4 @@ __pycache__/
 *.plist
 *.pem
 *.key
+.native-tags-shortcut
