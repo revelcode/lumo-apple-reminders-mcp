@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.reminders-token
+.token-*
+.DS_Store
+.env
+.env.*
+*.log
+*.zip
+*.rtf
+*.plist
+*.pem
+*.key
