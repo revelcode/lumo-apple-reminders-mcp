@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>RemindersHelper</string>
+<key>CFBundleIdentifier</key><string>io.github.revelcode.lumo-reminders.helper</string>
+<key>CFBundleName</key><string>Reminders Helper</string>
+<key>CFBundleDisplayName</key><string>Reminders Helper</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>LSUIElement</key><true/>
+<key>NSRemindersFullAccessUsageDescription</key><string>Use your reminders and lists for the tasks you request in Lumo.</string>
+<key>NSRemindersUsageDescription</key><string>Use your reminders and lists for the tasks you request in Lumo.</string>
+<key>NSAppleEventsUsageDescription</key><string>Read or change reminder flags and look up parent reminders when you request these actions in Lumo.</string>
+</dict></plist>

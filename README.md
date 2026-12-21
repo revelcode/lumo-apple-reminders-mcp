@@ -8,7 +8,9 @@ Use [Lumo Desktop](https://proton.me/support/lumo-connectors) to plan your day, 
 
 ## Quick start
 
-You'll need a Mac with Reminders configured, [Python 3.12](https://www.python.org/downloads/macos/), and Lumo Desktop or another MCP client that supports local stdio servers. Use a private local folder outside cloud sync. The service creates a temporary access token there.
+You'll need a Mac with Reminders configured, [Python 3.12](https://www.python.org/downloads/macos/), and Lumo Desktop or another MCP client that supports local stdio servers. Install the Xcode Command Line Tools for the local build. Use a private local folder outside cloud sync.
+
+**No open Terminal window is needed during use.** Lumo starts **Reminders Helper** when the connector connects and the helper exits on disconnect. No login item or TCP service is required.
 
 ### 1. Install
 
@@ -20,17 +22,11 @@ cd lumo-apple-reminders-mcp
 bash install.sh
 ```
 
-The installer creates a Python environment in `.venv`, installs the dependencies and prints two paths labeled **Command** and **Argument**. Keep them handy. If Python is installed in a custom location, run `PYTHON_BIN="/path/to/python3.12" bash install.sh`.
+The installer creates a Python environment, installs the dependencies, builds and locally signs **Reminders Helper.app**, and prints two paths labeled **Command** and **Argument**. Keep them handy. If Python is installed in a custom location, run `PYTHON_BIN="/path/to/python3.12" bash install.sh`.
 
-### 2. Start the service
+Close Terminal when setup finishes. Lumo opens the helper in the background. You do not need to open it yourself.
 
-```bash
-bash start.command
-```
-
-Leave this Terminal window open. Press **Control-C** there to stop the service. For optional startup at login, stop the manual service first and run `bash install.sh --login`. This creates a LaunchAgent that opens one Terminal window when you sign in.
-
-### 3. Connect Lumo
+### 2. Connect Lumo
 
 Open **Customize → Connectors → Add MCP server** in Lumo Desktop. Use the paths printed by `bash install.sh` on **your Mac**.
 
@@ -53,7 +49,7 @@ printf '%s\n' "$(pwd -P)/.venv/bin/python" "$(pwd -P)/bridge_stdio.py"
 
 1. Click **Add server**, then **Connect**. Lumo should discover 40 tools.
 2. In the connector’s **Functions** tab, set tools that change reminders to **Ask human**. Choose **Deny** for deletion tools if you don’t need them.
-3. Ask Lumo “Show me my Apple Reminders lists.” Allow Reminders access when macOS prompts you. If needed, check **System Settings → Privacy & Security → Reminders** for Terminal.
+3. Ask Lumo “Show me my Apple Reminders lists.” Allow **Reminders Helper** to access Reminders when macOS asks. Approving Terminal in a previous version does not grant permission to the new helper. Check **System Settings → Privacy & Security → Reminders** if needed. You can revoke access there at any time.
 
 See [Proton’s connector guide](https://proton.me/support/lumo-connectors) for action permissions. If you move the project, rerun the installer in its new location and update both paths in Lumo.
 
@@ -91,7 +87,7 @@ The connector exposes 40 tools, including the original 11. Ask in ordinary langu
 
 - **Lists and reminders** use EventKit. New reminders use the Mac's default list unless you specify one. Reads without a list filter can span accounts. Use `list_id` and `item_id` to distinguish duplicate names. Moves stay in one account. Copies from templates omit dates, alerts, repeat rules, attachments, flags and native tags. Review the destination, especially if a list is shared.
 - **Sections, checklists and portable tags** live in a readable `[Lumo Reminders]` block at the end of Notes. They sync as text. They do not create Apple board columns, native subtasks or entries in the Apple tag browser. A checklist step has no separate due date. Lumo can also find existing #hashtags in titles and notes. Tag removal only edits the managed block. Unrecognized blocks are left as plain text.
-- **Flags and parent lookup** use macOS Automation. Terminal may ask for permission to control Reminders. These actions depend on compatible reminder IDs. Parent lookup is read-only. The connector cannot reparent native subtasks.
+- **Flags and parent lookup** use macOS Automation. macOS may separately ask for permission to let Reminders Helper control Reminders. These actions depend on compatible reminder IDs. Parent lookup is read-only. The connector cannot reparent native subtasks.
 - **Native Apple tags** require a trusted, user-created [Apple Shortcut](NATIVE-TAGS.md). This optional adapter is disabled until configured. You can deny `native_tags` in Lumo and still use all note features.
 
 ### Dates, repeat rules and alerts
@@ -112,52 +108,44 @@ Other edits can take effect immediately. **Use Ask human on write tools** for ap
 
 ## Updating an existing installation
 
-Stop the service with **Control-C** in its Terminal window. For an unmodified Git checkout, run these commands in the existing project folder.
+1. Finish pending actions and disconnect Apple Reminders in Lumo. If you used the old service, press **Control-C** in its Terminal window once.
+2. In an unmodified checkout, run the following commands from the existing project directory.
 
 ```bash
 git pull --ff-only
 bash install.sh
-bash start.command
 ```
 
-If Git reports conflicting edits, save your changes before continuing. For a ZIP install, extract a fresh copy in a private folder, follow the install steps and update your Lumo paths. Keep an existing login item pointed at the same folder or remove the old login item before enabling a new one.
+3. Close Terminal and reconnect Apple Reminders in Lumo. If the installation folder is unchanged, keep the existing **Command** and **Args**. Check the Functions tab for all 40 tools. Ask to see your reminder lists to confirm access.
 
-Reconnect the existing Lumo connector to refresh its Functions tab. Review the permissions for newly discovered tools. When the installation path stays the same, the Command and Args stay the same too.
+The installer removes the old Terminal login item only when it matches this installation. It preserves custom login items. If you installed from a ZIP, follow the first-time instructions and update both paths if the folder changed. A moved installation may still have an old login item pointing to its former folder. Review that item before removing it.
 
 ## Privacy and security
 
-Lumo launches `bridge_stdio.py`, which connects to the Terminal service at `127.0.0.1:8765` on your Mac. The service generates a new credential each time it starts. No Apple ID password or iCloud API key is needed. The connector does not expose a public server.
+Lumo starts `bridge_stdio.py`. The bridge verifies the local app signature and uses a private, single-use Unix socket to communicate with the helper. It removes the socket name before sending MCP requests. There is no web server, saved connection token or Apple ID password. The helper runs in your signed-in macOS session.
 
-- Your MCP client receives the results of its requests, which can include account names, titles and notes. Review its privacy and approval settings.
-- Other programs running under your Mac account may be able to read the token. Keep `.reminders-token` private. Avoid port forwarding, shared folders and uploads of installed project directories.
-- If a write is interrupted, check Reminders before retrying. Changes can sync to other devices and shared lists.
+- The helper requests macOS Reminders access when you first ask it to work with reminders. Connecting and listing tools alone do not request access. Rebuilding the app may require permission again.
+- Limit access to the project and your Mac account. Other software running as your user can potentially invoke the connector. Only connect clients you trust. Your client receives the results of its requests, including any names, titles and notes in them.
+- Preview confirmations belong to the current connection. After reconnecting, request a fresh preview. Check Reminders before repeating an interrupted change. Edits may sync to other devices and shared lists.
 
 ## Checks and troubleshooting
 
-Run these from the project folder in a second Terminal window.
+These optional commands run in the installation directory. Normal use does not require Terminal.
 
 | Command | Purpose |
 | --- | --- |
-| `bash install.sh --check` | Verify the installation and tool catalog. |
-| `.venv/bin/python bridge_stdio.py --check` | Check the running service and authentication without opening Reminders. |
-| `.venv/bin/python bridge_stdio.py --check-access` | Request access to list metadata. This may prompt for permission. |
-| `.venv/bin/python -B -m unittest -v test_reminders` | Exercise all 40 tools using a simulated store and a temporary loopback port. |
+| `bash install.sh --check` | Verify the local build, dependencies, signature and tool catalog. |
+| `.venv/bin/python bridge_stdio.py --check` | Start a temporary helper and verify discovery of all 40 tools without reading reminders. |
+| `.venv/bin/python bridge_stdio.py --check-access` | Also test list access. This can prompt for permission and does not print list names. |
+| `.venv/bin/python -B -m unittest -v test_reminders` | Exercise all 40 tools with a disposable app and synthetic reminders. |
 
-The automated tests use synthetic reminders and simulated Automation and Shortcut responses. They do not test real permission prompts, iCloud synchronization, notification delivery or your Shortcut. The invalid-host warning during the HTTP test is expected.
+If the helper cannot start, run the checks in a signed-in Mac desktop session. Confirm both absolute paths, then rerun `bash install.sh` if the helper is missing or out of date. If permission is denied, enable **Reminders Helper** in **System Settings → Privacy & Security → Reminders** and reconnect. Flags and parent lookup may also require **Automation → Reminders Helper → Reminders**.
 
-If the port is in use, check whether the service is already running before starting another copy. If Lumo cannot connect, run the service check and verify the two absolute paths.
+The automated tests simulate Automation and Shortcut responses. They do not test real permission prompts, iCloud synchronization, notification delivery or your Shortcut.
 
 ## Uninstall
 
-Remove the connector from Lumo and stop the service with Control-C. If you enabled login startup, remove just this project's login item from Terminal.
-
-```bash
-agent="$HOME/Library/LaunchAgents/io.github.revelcode.lumo-reminders-mcp.plist"
-launchctl bootout "gui/$(id -u)" "$agent"
-rm -i "$agent"
-```
-
-You can then move the project folder to the Trash. Removing the connector leaves your reminders in place.
+Disconnect and remove Apple Reminders from Lumo. Remove access for **Reminders Helper** in **System Settings → Privacy & Security → Reminders** and, if present, **Automation**. Move the installed project folder to the Trash. This leaves your reminders and any user-created Shortcuts in place.
 
 ## Usage and license
 

@@ -144,7 +144,7 @@ def run_flag(mode, item_id=None):
         result = subprocess.run(args, capture_output=True, text=True, timeout=45, check=True)
     except (subprocess.SubprocessError, OSError):
         raise RuntimeError(
-            "Reminders automation failed. Check Terminal’s Automation permission "
+            "Reminders automation failed. Check Reminders Helper’s Automation permission "
             "for Reminders and verify the reminder ID before retrying."
         ) from None
     return result.stdout.strip()
@@ -157,7 +157,10 @@ def flagged_ids():
 
 def native_tag_request(r, operation, tag):
     """Only invoke a locally configured Shortcuts UUID. No model-selected program or path."""
-    config = Path(__file__).resolve().with_name(".native-tags-shortcut")
+    base = Path(__file__).resolve().parent
+    if base.parts[-3:] == ("Reminders Helper.app", "Contents", "Resources"):
+        base = base.parents[2]
+    config = base / ".native-tags-shortcut"
     if not config.is_file():
         raise ValueError(
             "Native tags need a configured Apple Shortcut. See NATIVE-TAGS.md. "

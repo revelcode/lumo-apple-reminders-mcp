@@ -1,13 +1,13 @@
 """Regression checks. Run with .venv/bin/python -B -m unittest -v test_reminders.
 
-The integration test starts an isolated service on a spare loopback port using
-a synthetic store. There is no path from the test server to a real EKEventStore.
+The integration test runs a disposable copy of the helper with a fake store.
+It never asks for Reminders access and never invokes a real Shortcut.
 """
 
 import asyncio
 import json
+import plistlib
 import shutil
-import socket
 import subprocess
 import sys
 import tempfile
@@ -17,7 +17,6 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-import httpx
 from Foundation import NSDate
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
@@ -328,18 +327,13 @@ class Logic(unittest.TestCase):
         self.assertEqual(self.store.commits, 1)
         self.assertEqual(len(self.store.rows), 6)
 
-    def test_missing_server_or_unsafe_token(self):
-        with (
-            tempfile.TemporaryDirectory() as tmp,
-            patch.object(local, "TOKEN_PATH", Path(tmp) / "token"),
-        ):
-            self.assertRaises(RuntimeError, local.read_token)
-            with local.publish_token() as value:
-                self.assertEqual(local.read_token(), value)
-                local.TOKEN_PATH.chmod(0o644)
-                self.assertRaises(RuntimeError, local.read_token)
-                local.TOKEN_PATH.chmod(0o600)
-            self.assertFalse(local.TOKEN_PATH.exists())
+    def test_helper_rejects_foreign_path(self):
+        import bridge_stdio as b
+        with tempfile.TemporaryDirectory() as tmp, patch.object(b, "APP", Path(tmp) / "missing.app"):
+            with self.assertRaises(RuntimeError):
+                b.verify()
+        bad = subprocess.run([str(b.BINARY), "../invalid"], capture_output=True, timeout=5)
+        self.assertNotEqual(bad.returncode, 0)
 
     def test_dates_priority_windows_and_pagination(self):
         from datetime import datetime
@@ -512,81 +506,52 @@ class Logic(unittest.TestCase):
 
 
 class Integration(unittest.TestCase):
-    def test_stdio_http_all_tools(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            folder = Path(tmp)
-            for name in (
-                "reminders_mcp.py",
-                "due_dates.py",
-                "test_reminders.py",
-                "serve_http.py",
-                "bridge_stdio.py",
-                "local_transport.py",
-                "planning.py",
-                "organization.py",
-            ):
-                shutil.copyfile(ROOT / name, folder / name)
-            with socket.socket() as sock:
-                sock.bind(("127.0.0.1", 0))
-                port = sock.getsockname()[1]
-            config = folder / "local_transport.py"
-            config.write_text(config.read_text().replace("PORT = 8765", f"PORT = {port}"))
-            (folder / "fake.py").write_text(
-                "from test_reminders import FakeStore, substitute, fake_automation, org\n"
-                "org.run_flag=fake_automation\n"
-                "org.native_tag_request=lambda r,op,tag:{'native_tags':[tag]}\n"
-                "import serve_http, signal, sys\n"
-                "signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))\n"
-                "with substitute(FakeStore()): sys.exit(serve_http.main())\n"
-            )
-            py = [sys.executable, "-E", "-s", "-B"]
-            proc = subprocess.Popen(py + ["fake.py"], cwd=folder, stdout=subprocess.DEVNULL)
-            token = folder / ".reminders-token"
-            try:
-                for _ in range(100):
-                    if token.exists() or proc.poll() is not None:
-                        break
-                    time.sleep(0.05)
-                self.assertTrue(token.exists(), "Test service failed to start")
-                self.assertEqual(token.stat().st_mode & 0o777, 0o600)
-                url = f"http://127.0.0.1:{port}/mcp"
-                with httpx.Client(trust_env=False) as client:
-                    self.assertEqual(client.post(url, json={}).status_code, 401)
-                    self.assertEqual(
-                        client.post(
-                            url, json={}, headers={"Authorization": "Bearer wrong"}
-                        ).status_code,
-                        401,
-                    )
-                    hdr = {"Authorization": "Bearer " + token.read_text()}
-                    self.assertEqual(
-                        client.post(
-                            url, json={}, headers={**hdr, "Origin": "https://example.invalid"}
-                        ).status_code,
-                        403,
-                    )
-                    self.assertEqual(
-                        client.post(
-                            url, json={}, headers={**hdr, "Host": "example.invalid"}
-                        ).status_code,
-                        421,
-                    )
-                second = subprocess.run(py + ["fake.py"], cwd=folder, timeout=5, capture_output=True)
-                self.assertNotEqual(second.returncode, 0)
-                self.assertEqual("Bearer " + token.read_text(), hdr["Authorization"])
-                asyncio.run(asyncio.wait_for(self.exercise(folder), timeout=45))
-            finally:
-                proc.terminate()
-                try:
-                    proc.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
-                    proc.wait()
-            self.assertFalse(token.exists())
+    def test_helper_stdio_all_tools(self):
+        import bridge_stdio
+        bridge_stdio.verify()
+        with tempfile.TemporaryDirectory(prefix="reminders test ") as tmp:
+            folder = Path(tmp).resolve()
+            (folder / ".venv").symlink_to(ROOT / ".venv", target_is_directory=True)
+            shutil.copyfile(ROOT / "bridge_stdio.py", folder / "bridge_stdio.py")
+            copy = folder / bridge_stdio.APP.name
+            shutil.copytree(bridge_stdio.APP, copy)
+            info = copy / "Contents/Info.plist"
+            meta = plistlib.loads(info.read_bytes())
+            meta["CFBundleIdentifier"] += ".tests"
+            info.write_bytes(plistlib.dumps(meta))
+            resources = copy / "Contents/Resources"
+            shutil.copyfile(ROOT / "test_reminders.py", resources / "test_reminders.py")
+            module = resources / "helper_session.py"
+            prefix, marker, _ = module.read_text().partition("    from reminders_mcp import mcp")
+            self.assertTrue(marker, "Cannot safely install the synthetic store")
+            module.write_text(prefix + """
+    from test_reminders import FakeStore, substitute, fake_automation, org, app
+    org.run_flag = fake_automation
+    org.native_tag_request = lambda r, op, tag: {"native_tags": [tag]}
+    with substitute(FakeStore()):
+        app.mcp.run(transport="stdio")
+""")
+            subprocess.run(["/usr/bin/codesign", "--force", "--sign", "-", str(copy)],
+                           check=True, capture_output=True)
+            # Start the test app directly so CI needs neither a login session nor consent.
+            (folder / "test_entry.py").write_text("""
+import bridge_stdio as b
+import subprocess
+children = []
+def start(key):
+    children.append(subprocess.Popen([str(b.BINARY), key], stdin=subprocess.DEVNULL,
+                                     stdout=subprocess.DEVNULL))
+try:
+    b.relay(start)
+finally:
+    for child in children:
+        assert child.wait(timeout=5) == 0
+""")
+            asyncio.run(asyncio.wait_for(self.exercise(folder), timeout=45))
 
     async def exercise(self, folder):
         params = StdioServerParameters(
-            command=sys.executable, args=["-E", "-s", "-B", str(folder / "bridge_stdio.py")], cwd=folder
+            command=sys.executable, args=["-E", "-s", "-B", str(folder / "test_entry.py")], cwd=folder
         )
         async with stdio_client(params) as (read, write), ClientSession(read, write) as session:
             await session.initialize()
