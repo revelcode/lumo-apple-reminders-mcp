@@ -1,21 +1,46 @@
-MIT License
+Revel Code Use-Only License
+Copyright (c) 2026 Revel Code (revelcode). All rights reserved.
 
-Copyright (c) 2026 revelcode
+Permitted use
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Revel Code grants you a nonexclusive, nontransferable license to download,
+build, install, configure and run this unmodified connector for your own
+personal use or your organization's internal operations. You may use the
+supplied scripts and documented settings, connect the software to your own
+tools and make the copies needed for installation, operation and backup.
+Keep this license and the copyright notices with those copies.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+You may share a link to the official repository. These terms apply to the
+connector and its documentation. You retain your rights to your data and
+the work you create with the connector.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Installation and integration
+
+You may set up the connector for yourself and deploy it within your own
+organization. Revel Code reserves the right to provide installation and
+integration services to third parties. You need prior written permission
+from Revel Code to use the connector to provide those services to others.
+
+Other restrictions
+
+Without prior written permission from Revel Code, you may not modify or
+create derivative works of the connector, incorporate its code into
+another product, publish or redistribute copies, sublicense it, or make
+its functionality available to third parties as a hosted service.
+Revel Code reserves all rights it has not expressly granted.
+
+Scope and exceptions
+
+These terms preserve rights already granted for material released under
+an earlier license. Third-party components remain subject to their own
+licenses. Nothing here limits rights that applicable law protects from
+restriction or the rights to view and fork a public repository under
+GitHub's terms.
+
+Warranty and liability
+
+To the extent permitted by law, the connector is provided as is, without
+warranties of any kind, including merchantability, fitness for a particular
+purpose and noninfringement. To the same extent, the authors and copyright
+holders disclaim liability for claims, damages or losses arising from use
+of the connector, including loss of data.

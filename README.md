@@ -1,8 +1,10 @@
-# Apple Reminders for Lumo
+# Lumo Apple Reminders MCP
 
 Use [Lumo Desktop](https://proton.me/support/lumo-connectors) to plan your day, search Apple Reminders, manage lists, schedule recurring tasks, set alerts and review completed work. This independent MCP connector runs on **macOS** and uses Apple's EventKit. It can work with iCloud and other accounts configured in Reminders on the same Mac.
 
 > **Try a read first.** Ask Lumo “Which reminders are open in my Groceries list?” Substitute a list you actually use. Before making changes, set the write tools to **Ask human** in Lumo.
+
+[Usage and license](#usage-and-license)
 
 ## Quick start
 
@@ -13,8 +15,8 @@ You'll need a Mac with Reminders configured, [Python 3.12](https://www.python.or
 In Terminal, clone the repository and run the installer. Alternatively, download the ZIP from GitHub, extract it and run the last command inside the extracted folder.
 
 ```bash
-git clone https://github.com/revelcode/lumo-reminders-mcp.git
-cd lumo-reminders-mcp
+git clone https://github.com/revelcode/lumo-apple-reminders-mcp.git
+cd lumo-apple-reminders-mcp
 bash install.sh
 ```
 
@@ -157,6 +159,14 @@ rm -i "$agent"
 
 You can then move the project folder to the Trash. Removing the connector leaves your reminders in place.
 
-## License
+## Usage and license
 
-[MIT](LICENSE). This community project is independent of Apple and Proton.
+You may install and use this connector for yourself or within your organization. You keep the rights to your own reminders and lists. To share the connector, send a link to this repository.
+
+The [Revel Code Use-Only License](LICENSE) requires prior written permission from Revel Code to modify or redistribute the connector, host it for others, or provide installation or integration services to third parties.
+
+### Earlier versions
+
+The version at [commit 89febec](https://github.com/revelcode/lumo-apple-reminders-mcp/tree/89febeccab44a238d59d62ac8b9796f88258505c) and earlier versions were released under the [MIT license](https://github.com/revelcode/lumo-apple-reminders-mcp/blob/89febeccab44a238d59d62ac8b9796f88258505c/LICENSE). Those permissions still apply to that material.
+
+This project is independent of Apple and Proton.
