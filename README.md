@@ -53,6 +53,14 @@ printf '%s\n' "$(pwd -P)/.venv/bin/python" "$(pwd -P)/bridge_stdio.py"
 
 See [Proton’s connector guide](https://proton.me/support/lumo-connectors) for action permissions. If you move the project, rerun the installer in its new location and update both paths in Lumo.
 
+## Smaller tool replies
+
+Use `find_items` with a list, search term, or date window to narrow a search. Use `daily_briefing` for totals by due date. Its limit applies to examples in each group. For every matching reminder, follow `next_offset` until it is empty. Ask for `list_items` when you need the entire list.
+
+The connector removes formatting whitespace from generated JSON while preserving field values, IDs, and row order. If the launcher is Lumo Desktop or Lumo Tools on macOS, the connector also sends each matching result once in `structuredContent`. Unknown launchers keep both text and structured output. No setting is required.
+
+If a client shows blank results, set `LUMO_MCP_OUTPUT=portable` in its **Environment** field and reconnect. This keeps the text copy. Use `LUMO_MCP_OUTPUT=structured` only for a client that reads structured results. Neither mode changes permissions, available tools, previews, or the amount of data a query selects.
+
 ## What you can ask
 
 The connector exposes 40 tools, including the original 11. Ask in ordinary language. For a first test, try “Give me my daily briefing. Don't change anything.”
@@ -137,7 +145,7 @@ These optional commands run in the installation directory. Normal use does not r
 | `bash install.sh --check` | Verify the local build, dependencies, signature and tool catalog. |
 | `.venv/bin/python bridge_stdio.py --check` | Start a temporary helper and verify discovery of all 40 tools without reading reminders. |
 | `.venv/bin/python bridge_stdio.py --check-access` | Also test list access. This can prompt for permission and does not print list names. |
-| `.venv/bin/python -B -m unittest -v test_reminders` | Exercise all 40 tools with a disposable app and synthetic reminders. |
+| `.venv/bin/python -B -m unittest -v test_reminders test_compact_results` | Exercise all 40 tools with a disposable app and synthetic reminders. |
 
 If the helper cannot start, run the checks in a signed-in Mac desktop session. Confirm both absolute paths, then rerun `bash install.sh` if the helper is missing or out of date. If permission is denied, enable **Reminders Helper** in **System Settings → Privacy & Security → Reminders** and reconnect. Flags and parent lookup may also require **Automation → Reminders Helper → Reminders**.
 

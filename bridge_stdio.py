@@ -10,6 +10,8 @@ import subprocess
 import sys
 import threading
 
+from compact_results import structured_mode
+
 BASE = Path(__file__).resolve().parent
 APP = BASE / "Reminders Helper.app"
 BINARY = APP / "Contents/MacOS/RemindersHelper"
@@ -54,9 +56,12 @@ def connect(start):
             peer, _ = listener.accept()
             try:
                 peer.settimeout(TIMEOUT)
-                if peer.recv(3, socket.MSG_WAITALL) != b"R1\n":
+                hello = peer.recv(3, socket.MSG_WAITALL)
+                if hello not in (b"R1\n", b"R2\n"):
                     raise RuntimeError("Unexpected Reminders Helper handshake.")
-                peer.sendall(b"M")
+                # Older signed helpers understand only the original response.
+                compact = hello == b"R2\n" and structured_mode()
+                peer.sendall(b"L" if compact else b"M")
                 peer.settimeout(None)
                 return peer
             except BaseException:

@@ -16,8 +16,9 @@ def run(key):
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
         conn.settimeout(12)
         conn.connect(str(sock))
-        conn.sendall(b"R1\n")
-        if conn.recv(1) != b"M":
+        conn.sendall(b"R2\n")
+        mode = conn.recv(1)
+        if mode not in (b"M", b"L"):
             return
         conn.settimeout(None)
         # LaunchServices may attach seekable /dev/null streams. Replace the
@@ -25,4 +26,5 @@ def run(key):
         sys.stdin = conn.makefile("r", encoding="utf-8")
         sys.stdout = conn.makefile("w", encoding="utf-8")
     from reminders_mcp import mcp
+    mcp.structured_results = mode == b"L"
     mcp.run(transport="stdio")

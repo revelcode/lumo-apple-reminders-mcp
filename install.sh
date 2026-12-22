@@ -62,7 +62,7 @@ PY
 
 APP="Reminders Helper.app"
 RES="$APP/Contents/Resources"
-sources=(reminders_mcp.py due_dates.py local_transport.py organization.py planning.py helper_session.py)
+sources=(compact_results.py reminders_mcp.py due_dates.py local_transport.py organization.py planning.py helper_session.py)
 fingerprint() {
     "$PY" -I -B -c 'import sys; print(sys.version, sys.base_prefix)' | /usr/bin/shasum -a 256
     /usr/bin/shasum -a 256 helper_main.m helper_info.plist.in requirements.txt "${sources[@]}"

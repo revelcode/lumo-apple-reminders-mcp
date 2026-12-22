@@ -513,6 +513,7 @@ class Integration(unittest.TestCase):
             folder = Path(tmp).resolve()
             (folder / ".venv").symlink_to(ROOT / ".venv", target_is_directory=True)
             shutil.copyfile(ROOT / "bridge_stdio.py", folder / "bridge_stdio.py")
+            shutil.copyfile(ROOT / "compact_results.py", folder / "compact_results.py")
             copy = folder / bridge_stdio.APP.name
             shutil.copytree(bridge_stdio.APP, copy)
             info = copy / "Contents/Info.plist"
@@ -529,6 +530,7 @@ class Integration(unittest.TestCase):
     org.run_flag = fake_automation
     org.native_tag_request = lambda r, op, tag: {"native_tags": [tag]}
     with substitute(FakeStore()):
+        app.mcp.structured_results = mode == b"L"
         app.mcp.run(transport="stdio")
 """)
             subprocess.run(["/usr/bin/codesign", "--force", "--sign", "-", str(copy)],
@@ -547,11 +549,13 @@ finally:
     for child in children:
         assert child.wait(timeout=5) == 0
 """)
-            asyncio.run(asyncio.wait_for(self.exercise(folder), timeout=45))
+            for mode in ("portable", "structured"):
+                asyncio.run(asyncio.wait_for(self.exercise(folder, mode), timeout=45))
 
-    async def exercise(self, folder):
+    async def exercise(self, folder, mode):
         params = StdioServerParameters(
-            command=sys.executable, args=["-E", "-s", "-B", str(folder / "test_entry.py")], cwd=folder
+            command=sys.executable, args=["-E", "-s", "-B", str(folder / "test_entry.py")], cwd=folder,
+            env={"LUMO_MCP_OUTPUT": mode},
         )
         async with stdio_client(params) as (read, write), ClientSession(read, write) as session:
             await session.initialize()
@@ -567,6 +571,8 @@ finally:
                 called.add(name)
                 if definitions[name].outputSchema is not None:
                     self.assertIsNotNone(result.structuredContent)
+                    if name == "list_items" and result.structuredContent["result"]:
+                        self.assertEqual(bool(result.content), mode == "portable")
                     return result.structuredContent["result"]
                 return json.loads(result.content[0].text)
 
